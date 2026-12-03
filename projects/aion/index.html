@@ -48,18 +48,58 @@
       background: #8b2020;
       color: white;
     }
+
+    #unity-messages > .clipboard-success {
+      background: #173c34;
+      color: white;
+      pointer-events: none;
+    }
+
+    #match-id-dialog {
+      box-sizing: border-box;
+      width: min(30rem, calc(100% - 2rem));
+      border: 1px solid #617c99;
+      border-radius: 0.5rem;
+      background: #16212f;
+      color: white;
+    }
+
+    #match-id-dialog::backdrop {
+      background: rgb(0 0 0 / 55%);
+    }
+
+    #match-id-value {
+      box-sizing: border-box;
+      width: 100%;
+      margin: 0 0 1rem;
+      padding: 0.5rem;
+      font: inherit;
+    }
   </style>
 </head>
 <body>
   <main id="unity-container">
-    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <canvas id="unity-canvas" tabindex="0"></canvas>
     <progress id="unity-progress" max="1" value="0" aria-label="Loading game"></progress>
     <div id="unity-messages" role="log"></div>
+    <dialog id="match-id-dialog" aria-labelledby="match-id-title">
+      <h2 id="match-id-title">Copy match ID</h2>
+      <p>Automatic copy was blocked. You can select and copy the ID below.</p>
+      <input id="match-id-value" aria-label="Match ID" readonly autofocus>
+      <form method="dialog">
+        <button id="match-id-retry" type="button">Copy ID</button>
+        <button>Done</button>
+      </form>
+    </dialog>
   </main>
   <script>
     const canvas = document.querySelector("#unity-canvas");
     const progressBar = document.querySelector("#unity-progress");
     const messages = document.querySelector("#unity-messages");
+    const matchIdDialog = document.querySelector("#match-id-dialog");
+    const matchIdValue = document.querySelector("#match-id-value");
+    const matchIdRetry = document.querySelector("#match-id-retry");
+    let copyingMatchId = false;
 
     function showBanner(message, type) {
       const banner = document.createElement("div");
@@ -76,6 +116,35 @@
       progressBar.hidden = true;
       showBanner(error, "error");
     }
+
+    async function copyMatchId(matchId, fromDialog = false) {
+      if (copyingMatchId) return;
+      copyingMatchId = true;
+      messages.querySelector(".clipboard-success")?.remove();
+      try {
+        await navigator.clipboard.writeText(matchId);
+      } catch {
+        if (!fromDialog) {
+          matchIdValue.value = matchId;
+          matchIdRetry.hidden = !navigator.clipboard;
+          matchIdDialog.showModal();
+        }
+        if (matchIdDialog.open) {
+          matchIdValue.focus();
+          matchIdValue.select();
+        }
+        return;
+      } finally {
+        copyingMatchId = false;
+      }
+
+      matchIdDialog.close();
+      showBanner("Match ID copied!", "clipboard-success");
+    }
+
+    // Unity dispatches clicks on its frame loop; the dialog retry gets a fresh browser click.
+    window.aionCopyMatchId = copyMatchId;
+    matchIdRetry.addEventListener("click", () => copyMatchId(matchIdValue.value, true));
 
     const buildUrl = "Build";
     const config = {
