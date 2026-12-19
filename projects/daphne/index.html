@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Daphne</title>
+  <style id="daphne-layout">
+      body { overflow: hidden; background: #111; color: white; font: 1rem system-ui, sans-serif; }
+      #unity-canvas { position: fixed; inset: 0; width: 100% !important; height: 100% !important; outline: none; touch-action: none; }
+      output { position: fixed; inset: 0; display: grid; place-items: center; }
+    </style>
+  </head>
+  <body style="text-align: center; padding: 0; border: 0; margin: 0;">
+    <canvas id="unity-canvas" width="960" height="600" tabindex="-1" style="width: 960px; height: 600px; background: #231F20"></canvas>
+    <output>Loading…</output>
+    <script src="Build/web.loader.js"></script>
+    <script>
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        // Mobile device style: fill the whole browser client area with the game canvas:
+        var meta = document.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
+        document.getElementsByTagName('head')[0].appendChild(meta);
+
+        var canvas = document.querySelector("#unity-canvas");
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+        canvas.style.position = "fixed";
+
+        document.body.style.textAlign = "left";
+
+      }
+
+      createUnityInstance(document.querySelector("#unity-canvas"), {
+        arguments: [],
+        dataUrl: "Build/web.data.unityweb",
+        frameworkUrl: "Build/web.framework.js.unityweb",
+        codeUrl: "Build/web.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "Daphne",
+        productVersion: "0.1.0",
+        // matchWebGLToCanvasSize: false, // Uncomment this to separately control WebGL canvas render size and DOM element size.
+        // devicePixelRatio: 1, // Uncomment this to override low DPI rendering on high DPI displays.
+      }, progress => {
+        document.querySelector('output').textContent = `Loading ${Math.round(progress * 100)}%`;
+      }).then((unityInstance) => {
+        document.querySelector('output').remove();
+        document.getElementById('unity-canvas').focus();
+      }).catch((message) => {
+        document.querySelector('output').textContent = 'Unable to load the game. Refresh to retry.';
+        console.error(message);
+      });
+    </script>
+  </body>
+</html>
